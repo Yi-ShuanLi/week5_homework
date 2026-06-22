@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>資工知識攻頂 | CS Knowledge Summit</title>
+    <style>
+        /* 匯入圓潤可愛的字體 (Import rounded, cute fonts) */
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@700;900&family=SetoFont&display=swap');
+
+        body {
+            margin: 0;
+            padding: 0;
+            /* 清新的天空漸層背景 (Fresh sky gradient background) */
+            background: linear-gradient(180deg, #87CEEB 0%, #E0F6FF 100%);
+            background-attachment: fixed;
+            color: #2F4F4F; /* 深岩石灰 (Dark slate gray) */
+            font-family: 'Nunito', 'Segoe UI', sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        /* 凍結的爬山計分板 (Sticky mountain scoreboard) */
+        .sticky-header {
+            position: sticky;
+            top: 0;
+            width: 100%;
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(8px);
+            border-bottom: 4px solid #8FBC8F; /* 草綠色邊框 (Grass green border) */
+            padding: 15px 0 25px 0;
+            z-index: 1000;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+
+        .score-info {
+            display: flex;
+            gap: 20px;
+            font-size: 20px;
+            font-weight: 900;
+            color: #4CAF50;
+            margin-bottom: 15px;
+        }
+
+        /* 爬山進度條容器 (Mountain progress container) */
+        .mountain-track {
+            position: relative;
+            width: 80%;
+            max-width: 600px;
+            height: 60px;
+            border-bottom: 6px solid #8B4513; /* 泥土色地板 (Dirt colored ground) */
+        }
+
+        /* CSS 畫出來的斜坡山脈 (CSS drawn sloped mountain) */
+        .mountain-slope {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            /* 用 clip-path 切出一個直角三角形 (Cut a right triangle using clip-path) */
+            clip-path: polygon(0 100%, 100% 0, 100% 100%);
+            background: linear-gradient(to right, #A8E6CF, #3CB371);
+        }
+
+        /* 可愛的爬山者與終點旗幟 (Cute climber and finish flag) */
+        .climber-icon {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            font-size: 32px;
+            /* 讓動畫平滑移動 (Make movement smooth) */
+            transition: left 0.6s ease-in-out, bottom 0.6s ease-in-out;
+            transform: translateX(-50%); /* 讓圖示置中對齊定位點 (Center icon on origin) */
+            z-index: 10;
+        }
+
+        .flag-icon {
+            position: absolute;
+            top: -10px;
+            right: -10px;
+            font-size: 32px;
+            z-index: 5;
+        }
+
+        /* 考卷主體 (Main exam container) */
+        .exam-container {
+            width: 100%;
+            max-width: 800px;
+            background: rgba(255, 255, 255, 0.85);
+            border-radius: 20px;
+            padding: 40px;
+            box-sizing: border-box;
+            margin-top: 30px;
+            margin-bottom: 60px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            text-align: center;
+            color: #2E8B57; /* 海洋綠 (Sea green) */
+            margin-bottom: 30px;
+            font-size: 30px;
+            font-weight: 900;
+        }
+
+        /* 題目卡片設計 (Question card design) */
+        .question-block {
+            margin-bottom: 35px;
+            padding: 25px;
+            background: #FFFFFF;
+            border-radius: 16px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.05);
+            border-left: 6px solid #FFD700; /* 陽光黃 (Sun yellow) */
+            transition: all 0.3s ease;
+        }
+
+        .question-block.answered {
+            opacity: 0.8;
+            border-left-color: #D3D3D3;
+            transform: scale(0.98);
+        }
+
+        .question-text {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 20px;
+            line-height: 1.5;
+        }
+
+        /* 選項按鈕 (Option buttons) */
+        .option-label {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            padding: 14px 18px;
+            background: #F5F5DC; /* 米色 (Beige) */
+            border: 2px solid #EAEAA1;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-size: 16px;
+            color: #555;
+            font-weight: bold;
+        }
+
+        .option-label:hover:not(.disabled-option) {
+            background: #FFFACD;
+            border-color: #FFD700;
+            transform: translateX(5px);
+        }
+
+        input[type="radio"] { display: none; }
+
+        .radio-custom {
+            width: 20px;
+            height: 20px;
+            border: 2px solid #DAA520;
+            border-radius: 5px; /* 偏向方形的小石塊感 (Square stone feel) */
+            margin-right: 15px;
+            display: inline-block;
+        }
+
+        /* 答對與答錯樣式 (Styles for correct/wrong answers) */
+        .correct-answer {
+            background: #E8F5E9 !important;
+            border-color: #4CAF50 !important;
+            color: #2E8B57;
+        }
+        
+        .wrong-answer {
+            background: #FFEBEE !important;
+            border-color: #EF5350 !important;
+            color: #D32F2F;
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .disabled-option { pointer-events: none; }
+
+        .feedback-icon {
+            margin-left: auto; 
+            font-size: 22px;
+        }
+
+        /* 詳解：像一塊告示牌 (Explanation: like a wooden sign) */
+        .explanation {
+            display: none; 
+            margin-top: 20px;
+            font-size: 15px;
+            color: #5C4033;
+            padding: 18px;
+            background: #FDF5E6; /* 老花白 (Old lace) */
+            border-left: 5px solid #8B4513;
+            border-radius: 8px;
+            line-height: 1.6;
+        }
+
+        /* 結算畫面 (Final screen) */
+        #final-screen {
+            display: none;
+            text-align: center;
+            margin-top: 30px;
+            padding: 40px;
+            background: #FFFFFF;
+            border: 4px dashed #4CAF50;
+            border-radius: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="sticky-header">
+        <div class="score-info">
+            <span>⛰️ 攻頂積分: <span id="real-time-score">0</span></span>
+            <span style="color: #666;">|</span>
+            <span style="color: #FF8C00;">高度: <span id="progress-text">0 / 15</span></span>
+        </div>
+        
+        <div class="mountain-track">
+            <div class="mountain-slope"></div>
+            <div class="climber-icon" id="climber">🧗‍♂️</div>
+            <div class="flag-icon">🚩</div>
+        </div>
+    </div>
+
+    <div class="exam-container">
+        <h1>🏕️ 資工知識攻頂大挑戰 🏔️</h1>
+        
+        <div id="exam-paper"></div>
+
+        <div id="final-screen">
+            <h2 style="color: #2E8B57; font-size: 36px; margin-bottom: 10px;">🌅 成功登頂！</h2>
+            <p id="final-message" style="font-size: 20px; color: #333; font-weight: bold;"></p>
+        </div>
+    </div>
+
+    <script>
+        const examQuestions = [
+            // --- 網路觀念題 ---
+            { q: "全球 IPv4 的 IP 總數大約是多少？", options: ["10.5億", "42.2億", "81億", "無限多"], ans: 1, exp: "IP總數是 255*255*255*255 = 42.2億。" },
+            { q: "一般「家庭或個人」戶上網，所使用的 IP 分類屬於哪一個 Class？", options: ["Class A", "Class B", "Class C", "Class D"], ans: 2, exp: "Class C 是給家庭/個人戶使用的 (255 IPs)。" },
+            { q: "HTTP/2.0 是透過什麼機制，讓伺服器可以在第一次連線後「主動發送」消息給你？", options: ["Long Polling", "WebSocket", "Server Push", "DHCP"], ans: 2, exp: "Http2.0 => Server Push 可以直接在第一次連線後主動發送消息。" },
+            { q: "哪一種技術能建立 Table，把「對外 IP 轉換成虛擬 IP」，讓多個裝置能同時上網？", options: ["DHCP", "DNS", "NAT", "TLS"], ans: 2, exp: "NAT (網路位址轉換) 可將對外 IP 轉換成對內虛擬 IP。" },
+            { q: "DHCP (動態主機設定協定) 的主要功能是什麼？", options: ["阻擋網路駭客攻擊", "集中管理並自動為設備分配 IP 位址", "將網址轉換成 IP 位址", "加密傳輸資料"], ans: 1, exp: "DHCP 能自動為網路中的設備分配 IP 位址和其他網路設定資訊。" },
+            { q: "假設我們想要一個網段有 16 個 IP 可以用，子網路遮罩 (Mask) 的最後一個數字應該是多少？", options: ["192", "224", "240", "248"], ans: 2, exp: "拿 IP 總數 (256) - 你想要的 IP 數 (16) = mask數字 (240)。" },
+            // --- HTTPS 觀念題 ---
+            { q: "在非對稱加密中，伺服器的「私鑰」主要負責什麼工作？", options: ["傳送給瀏覽器用來加密", "負責將資料打包", "完全只負責解密 (解讀資料)", "負責產生隨機數"], ans: 2, exp: "伺服器的私鑰不會參與加密，完全只負責解密。" },
+            { q: "為了預防「中間人攻擊」，伺服器需要找公證人簽發什麼東西交給瀏覽器驗證？", options: ["數字證書 (數位憑證)", "對稱加密鑰", "HTTP/2.0 協定", "根目錄憑證"], ans: 0, exp: "需要一個公證人產生數字簽名與相關資訊，結合成「數字證書」交給伺服器。" },
+            { q: "瀏覽器網址列出現「🔒小鎖頭 (HTTPS)」時，代表什麼意思？", options: ["網站速度最快", "代表隧道已經暢通，接下來傳資料都不用再看證書了", "代表你的電腦已經中毒", "代表不需要輸入密碼"], ans: 1, exp: "小鎖頭代表隧道已暢通，接下來傳資料都不用再看證書了。" },
+            { q: "在建立安全隧道 (TLS) 後，最終是用什麼鑰匙來把實際的交易資料加密傳送的？", options: ["公鑰", "私鑰", "由三組隨機數打造的「對稱加密鑰」", "公證人的鑰匙"], ans: 2, exp: "第二階段資料傳遞，使用互動得到的三組隨機數打造的「對稱加密鑰」解鎖與傳遞。" },
+            // --- C# 非同步與執行緒題 ---
+            { q: "在程式設計中，使用「非同步 (Asynchronous)」的主要目的是什麼？", options: ["加快程式執行的絕對速度", "減少記憶體的消耗", "解決執行緒阻塞的問題，讓 UI 畫面不卡死", "確保資料絕對安全"], ans: 2, exp: "非同步不是用來加快速度的，是用來解決執行緒阻塞的問題(不卡死 UI)。" },
+            { q: "C# 語法中，`await` 這個關鍵字的作用是什麼？", options: ["關閉當前的執行緒", "停下來等我做完，但括弧以外的世界繼續往下走", "立即產生一個執行結果", "建立一個新的資料夾"], ans: 1, exp: "await 停下來等我做完，括弧以外的世界繼續往下走。" },
+            { q: "在 C# 中，`Task` 或 `Task<T>` 代表什麼概念？", options: ["一個變數型態", "一個資料庫表單", "一個容器，代表未來才會取得的資料", "一個報錯訊息"], ans: 2, exp: "Task 是一個容器，必須加上 await 才能取出裡面的東西。" },
+            { q: "針對 async Task 方法，它「一定」會開一條全新的執行緒 (Thread) 在背景執行嗎？", options: ["一定會", "原則上透過 Task.Run 會，但 UI 控制的執行緒例外不會切換", "絕對不會", "只會在晚上執行"], ans: 1, exp: "原則上透過 Task.Run 換線，例外是 UI 控制的執行緒不會切換。" },
+            { q: "什麼是執行緒的「死結 (Dead Lock)」？", options: ["電腦因為過熱而自動關機", "網頁的 CSS 寫錯導致死機", "執行緒互相等待對方的結果才能繼續，導致兩個互等永遠沒結果", "伺服器的憑證過期"], ans: 2, exp: "死結是執行緒互相等待，a 等 b，b 也在等 a，互等沒結果。" }
+        ];
+
+        let currentScore = 0;
+        let answeredCount = 0;
+        const totalQuestions = examQuestions.length;
+        const pointsPerQuestion = 100 / totalQuestions; 
+
+        const examPaper = document.getElementById("exam-paper");
+        const climber = document.getElementById("climber");
+
+        function renderExam() {
+            for (let i = 0; i < examQuestions.length; i++) {
+                const qData = examQuestions[i];
+                qData.hasAttempted = false; 
+                qData.isCorrectlyAnswered = false; 
+                
+                const qBlock = document.createElement("div");
+                qBlock.className = "question-block";
+                qBlock.id = `q-block-${i}`;
+
+                const qTitle = document.createElement("div");
+                qTitle.className = "question-text";
+                qTitle.innerText = `Q${i + 1}: ${qData.q}`;
+                qBlock.appendChild(qTitle);
+
+                for (let j = 0; j < qData.options.length; j++) {
+                    const label = document.createElement("label");
+                    label.className = "option-label";
+                    label.id = `label-q${i}-opt${j}`;
+
+                    const customRadio = document.createElement("span");
+                    customRadio.className = "radio-custom";
+                    label.appendChild(customRadio);
+                    label.appendChild(document.createTextNode(qData.options[j]));
+                    
+                    const iconSpan = document.createElement("span");
+                    iconSpan.className = "feedback-icon";
+                    iconSpan.id = `icon-q${i}-opt${j}`;
+                    label.appendChild(iconSpan);
+
+                    label.onclick = () => handleAnswerSelect(i, j);
+
+                    qBlock.appendChild(label);
+                }
+
+                const expDiv = document.createElement("div");
+                expDiv.className = "explanation";
+                expDiv.id = `exp-${i}`;
+                expDiv.innerHTML = `<strong>🪵 嚮導提示：</strong>${qData.exp}`;
+                qBlock.appendChild(expDiv);
+
+                examPaper.appendChild(qBlock);
+            }
+        }
+
+        // 處理選項點擊 (Handle option click)
+        function handleAnswerSelect(qIndex, selectedValue) {
+            const qData = examQuestions[qIndex];
+            if (qData.isCorrectlyAnswered) return;
+
+            const isCorrect = (selectedValue === qData.ans);
+            const label = document.getElementById(`label-q${qIndex}-opt${selectedValue}`);
+            const icon = document.getElementById(`icon-q${qIndex}-opt${selectedValue}`);
+
+            // 第一次點擊計分機制 (First-click scoring mechanism)
+            if (!qData.hasAttempted) {
+                qData.hasAttempted = true;
+                if (isCorrect) {
+                    currentScore += pointsPerQuestion;
+                }
+            }
+
+            if (isCorrect) {
+                // 答對了！(Correct!)
+                qData.isCorrectlyAnswered = true;
+                answeredCount++;
+
+                document.getElementById(`q-block-${qIndex}`).classList.add("answered");
+                document.getElementById(`exp-${qIndex}`).style.display = "block";
+
+                label.classList.add("correct-answer");
+                icon.innerText = "🌟"; // 答對給一顆星星
+
+                for(let j = 0; j < qData.options.length; j++){
+                    document.getElementById(`label-q${qIndex}-opt${j}`).classList.add("disabled-option");
+                }
+
+                updateScoreboard();
+
+            } else {
+                // 答錯了，重試！(Wrong, try again!)
+                label.classList.add("wrong-answer");
+                label.classList.add("disabled-option");
+                icon.innerText = "💦"; // 爬山流汗的感覺
+            }
+        }
+
+        // 更新計分板與爬山動畫 (Update scoreboard and climbing animation)
+        function updateScoreboard() {
+            document.getElementById("real-time-score").innerText = Math.round(currentScore);
+            document.getElementById("progress-text").innerText = `${answeredCount} / ${totalQuestions}`;
+
+            // 計算百分比，更新小朋友的位置 (Calculate percentage, update child's position)
+            const percent = (answeredCount / totalQuestions) * 100;
+            
+            // 往右走 (Move right)
+            climber.style.left = `${percent}%`;
+            
+            // 往上走：因為斜坡最高是 60px 容器的頂端
+            // 所以 bottom 最大會跑到接近 100% 的高度
+            climber.style.bottom = `${percent}%`;
+
+            if (answeredCount === totalQuestions) {
+                showFinalScreen();
+            }
+        }
+
+        function showFinalScreen() {
+            const finalScore = Math.round(currentScore);
+            document.getElementById("final-screen").style.display = "block";
+            
+            const msgElement = document.getElementById("final-message");
+            if (finalScore === 100) {
+                msgElement.innerText = "太猛了！體力全滿，滿分攻頂成功！🎒🏆";
+            } else if (finalScore >= 60) {
+                msgElement.innerText = "辛苦了！雖然路途有些磕絆，但順利到達山頂看風景了！🌲⛰️";
+            } else {
+                msgElement.innerText = "這次爬得有點喘，休息一下，回去翻翻嚮導手冊（筆記）下次一定行！💪⛺";
+            }
+        }
+
+        renderExam();
+    </script>
+</body>
+</html>
